@@ -13,22 +13,49 @@ LINE = (
 )
 
 
-def main() -> None:
-    assert 1 <= len(LINE) <= 200, f"line must be 1-200 chars, got {len(LINE)}"
-    assert "\n" not in LINE and LINE.strip() == LINE, "line must be one clean line"
+def validate(line: str) -> str:
+    """Return `line` unchanged, or raise ValueError if it breaks the brief.
 
+    The bounty wants exactly one sendable line: 1-200 characters, a
+    single line (no embedded newlines), and no leading/trailing space
+    that would look sloppy in the output file.
+    """
+    if not 1 <= len(line) <= 200:
+        raise ValueError(f"line must be 1-200 chars, got {len(line)}")
+    if "\n" in line or "\r" in line:
+        raise ValueError("line must be a single line, no newlines")
+    if line != line.strip():
+        raise ValueError("line must not have leading or trailing space")
+    return line
+
+
+def output_path() -> str:
+    """Pick where entry.txt goes.
+
+    The judge sandbox mounts /output, so write there when it exists.
+    Locally (no /output), fall back to an output/ folder next to this
+    file, creating it if needed, so a plain `python3 main.py` works
+    anywhere without touching the filesystem root.
+    """
     if os.path.isdir("/output"):
-        out_path = "/output/entry.txt"
-    else:
-        out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
-        os.makedirs(out_dir, exist_ok=True)
-        out_path = os.path.join(out_dir, "entry.txt")
+        return "/output/entry.txt"
+    out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
+    os.makedirs(out_dir, exist_ok=True)
+    return os.path.join(out_dir, "entry.txt")
 
-    with open(out_path, "w", encoding="utf-8") as f:
-        f.write(LINE + "\n")
 
-    print(f"Wrote {len(LINE)} chars to {out_path}")
-    print(LINE)
+def main() -> None:
+    line = validate(LINE)
+    out_path = output_path()
+
+    try:
+        with open(out_path, "w", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError as exc:
+        raise SystemExit(f"could not write entry to {out_path}: {exc}") from exc
+
+    print(f"Wrote {len(line)} chars to {out_path}")
+    print(line)
 
 
 if __name__ == "__main__":
